@@ -1,15 +1,30 @@
 import listings from '../store/listings';
 
-export function getListings() {
-  return listings;
+// Получение объявлений
+export async function getListings() {
+  try {
+    // Имитация запроса к API
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    return listings;
+  } catch (error) {
+    console.log('Ошибка загрузки объявлений');
+    return listings;
+  }
 }
 
-export function getListingById(id) {
-  return listings.find((item) => item.id === id);
+// Получение одного объявления
+export async function getListingById(id) {
+  const allListings = await getListings();
+
+  return allListings.find((item) => item.id === id);
 }
 
-export function searchListings(query) {
-  return listings.filter((item) =>
+// Поиск объявлений
+export async function searchListings(query) {
+  const allListings = await getListings();
+
+  return allListings.filter((item) =>
     item.title.toLowerCase().includes(query.toLowerCase())
   );
 }

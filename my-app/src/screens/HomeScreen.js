@@ -1,66 +1,144 @@
-import React, { useState } from 'react';
-import { Text, ScrollView, StyleSheet } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import {
+  Text,
+  ScrollView,
+  StyleSheet,
+  ActivityIndicator,
+} from 'react-native';
 
 import SearchBar from '../components/SearchBar';
 import CategoryItem from '../components/CategoryItem';
 import ListingCard from '../components/ListingCard';
 import colors from '../constants/colors';
+import useListingStore from '../store/ListingStore';
 
-const listings = [
-  {
-    id: '1',title: 'Тетради 48 листов',price: 100,category: 'Учёба',description: 'Новые тетради, несколько штук.',
-  },
-  {
-    id: '2',title: 'Набор ручек',price: 150,category: 'Канцелярия',description: 'Синие ручки для учёбы.',
-  },
+const categories = [
+  'Все',
+  'Учёба',
+  'Канцелярия',
+  'Разное',
+  'Техника',
+  'Для дома',
 ];
-
-const categories = ['Все', 'Учёба', 'Канцелярия', 'Разное'];
 
 export default function HomeScreen() {
   const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('Все');
+
+  const listings = useListingStore((state) => state.listings);
+  const isLoading = useListingStore((state) => state.isLoading);
+  const loadListings = useListingStore((state) => state.loadListings);
+
+  useEffect(() => {
+    loadListings();
+  }, [loadListings]);
+
+  const filteredListings = listings.filter((item) => {
+    const matchesSearch = item.title
+      .toLowerCase()
+      .includes(search.toLowerCase());
+
+    const matchesCategory =
+      category === 'Все' || item.category === category;
+
+    return matchesSearch && matchesCategory;
+  });
 
   return (
     <ScrollView
-  style={styles.container}
-  contentContainerStyle={styles.content}
-  showsVerticalScrollIndicator={true}
->
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={true}
+      keyboardShouldPersistTaps="handled"
+    >
       <Text style={styles.logo}>Campus Market</Text>
 
-      <Text style={styles.title}> Привет! Найди всё для учёбы</Text>
+      <Text style={styles.title}>
+        Привет! Найди всё для учёбы
+      </Text>
 
-      <Text style={styles.subtitle}>Покупай и продавай товары среди студентов своего кампуса.</Text>
+      <Text style={styles.subtitle}>
+        Покупай и продавай товары среди студентов своего кампуса.
+      </Text>
 
       <SearchBar
         value={search}
         onChangeText={setSearch}
       />
 
-      <Text style={styles.sectionTitle}>Популярные категории</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        {categories.map(category => (<CategoryItem key={category} title={category} />
+      <Text style={styles.sectionTitle}>
+        Популярные категории
+      </Text>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+      >
+        {categories.map((item) => (
+          <CategoryItem
+            key={item}
+            title={item}
+            onPress={() => setCategory(item)}
+          />
         ))}
       </ScrollView>
 
-      <Text style={styles.sectionTitle}>Недавно добавили</Text>
-      {listings
-        .filter(item => item.title.toLowerCase().includes(search.toLowerCase()))
-        .map(item => (<ListingCard key={item.id} item={item} />
-        ))}
+      <Text style={styles.sectionTitle}>
+        Недавно добавили ({filteredListings.length})
+      </Text>
+
+      {isLoading && listings.length === 0 ? (
+        <ActivityIndicator size="large" color={colors.primary} />
+      ) : filteredListings.length > 0 ? (
+        filteredListings.map((item) => (
+          <ListingCard key={item.id} item={item} />
+        ))
+      ) : (
+        <Text style={styles.empty}>
+          Объявления не найдены
+        </Text>
+      )}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {flex: 1,backgroundColor: colors.background,padding: 20,
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
   },
-  logo: {fontSize: 26,fontWeight: 'bold',color: colors.primary, marginTop: 35,
+  content: {
+    padding: 20,
+    paddingTop: 55,
+    paddingBottom: 40,
   },
-  title: {fontSize: 22,fontWeight: 'bold',color: colors.text,marginTop: 25,
+  logo: {
+    fontSize: 26,
+    fontWeight: 'bold',
+    color: colors.primary,
+    marginTop: 15,
   },
-  subtitle: {fontSize: 14,color: colors.secondaryText,marginTop: 8,marginBottom: 20,
+  title: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: colors.text,
+    marginTop: 25,
   },
-  sectionTitle: {fontSize: 19,fontWeight: 'bold',color: colors.text,marginTop: 25, marginBottom: 15,
+  subtitle: {
+    fontSize: 14,
+    color: colors.secondaryText,
+    marginTop: 8,
+    marginBottom: 20,
+  },
+  sectionTitle: {
+    fontSize: 19,
+    fontWeight: 'bold',
+    color: colors.text,
+    marginTop: 25,
+    marginBottom: 15,
+  },
+  empty: {
+    color: colors.secondaryText,
+    marginTop: 15,
   },
 });
